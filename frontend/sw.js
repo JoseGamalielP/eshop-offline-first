@@ -42,8 +42,8 @@ self.addEventListener('fetch', (evento) => {
 
   // Las lecturas del catálogo también pasan por fetch. Se conserva la
   // última respuesta para mostrar productos cuando no hay conexión.
-  const esConsultaCatalogo = evento.request.url.includes('/products') &&
-    evento.request.url.includes('localhost:6002')
+  const urlCatalogo = new URL(evento.request.url)
+  const esConsultaCatalogo = urlCatalogo.pathname.endsWith('/products')
 
   if (esConsultaCatalogo) {
     evento.respondWith(
@@ -56,6 +56,7 @@ self.addEventListener('fetch', (evento) => {
           return respuesta
         }).catch(() => respuestaCache)
 
+        // Cache-first: la carga queda resuelta desde el Service Worker.
         return respuestaCache || respuestaRed
       }),
     )
