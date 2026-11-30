@@ -1,0 +1,15 @@
+.vs/
+bin/
+obj/
+**/bin/
+**/obj/
+*.user
+*.pubxml.user
+**/Properties/PublishProfiles/
+*.suo
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.Secrets.json
+*.original
