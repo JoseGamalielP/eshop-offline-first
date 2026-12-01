@@ -1,5 +1,4 @@
 const NOMBRE_CACHE = 'eshop-swr-v3'
-const CACHE_CATALOGO = 'eshop-catalogo-v1'
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg']
 
 self.addEventListener('install', (evento) => {
@@ -27,7 +26,7 @@ self.addEventListener('activate', (evento) => {
     caches.keys()
       .then((nombresCache) => Promise.all(
         nombresCache
-          .filter((nombreCache) => ![NOMBRE_CACHE, CACHE_CATALOGO].includes(nombreCache))
+          .filter((nombreCache) => nombreCache !== NOMBRE_CACHE)
           .map((nombreCache) => caches.delete(nombreCache)),
       ))
       .then(() => self.clients.claim()),
@@ -36,34 +35,11 @@ self.addEventListener('activate', (evento) => {
 
 // STALE WHILE REVALIDATE (SWR)
 self.addEventListener('fetch', (evento) => {
+  // El Service Worker se encarga de los recursos del frontend.
+  // La sincronización de productos permanece en catalogService.js.
   if (evento.request.method !== 'GET') {
     return
   }
-
-  // Las lecturas del catálogo también pasan por fetch. Se conserva la
-  // última respuesta para mostrar productos cuando no hay conexión.
-  const urlCatalogo = new URL(evento.request.url)
-  const esConsultaCatalogo = urlCatalogo.pathname.endsWith('/products')
-
-  if (esConsultaCatalogo) {
-    evento.respondWith(
-      caches.open(CACHE_CATALOGO).then(async (cache) => {
-        const respuestaCache = await cache.match(evento.request)
-        const respuestaRed = fetch(evento.request).then((respuesta) => {
-          if (respuesta.ok) {
-            evento.waitUntil(cache.put(evento.request, respuesta.clone()))
-          }
-          return respuesta
-        }).catch(() => respuestaCache)
-
-        // Cache-first: la carga queda resuelta desde el Service Worker.
-        return respuestaCache || respuestaRed
-      }),
-    )
-    return
-  }
-
-  // Para el resto, solo se interceptan recursos del frontend.
   if (!evento.request.url.startsWith(self.location.origin)) return
 
   evento.respondWith(
